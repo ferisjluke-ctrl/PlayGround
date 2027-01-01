@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0618" />
+  <meta name="description" content="GTA VI: Vice City After Dark — a fan-made 3D open-world driving and action game." />
+  <title>GTA VI — Vice City After Dark</title>
+  <link rel="preload" as="image" href="assets/keyart.jpg" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23140a2e'/%3E%3Ccircle cx='44' cy='22' r='9' fill='%23ffd166'/%3E%3Cpath d='M2 46c10-7 20-7 30 0s20 7 30 0v18H2z' fill='%23ff2e93'/%3E%3Ctext x='8' y='40' font-size='26' font-family='Arial' font-weight='900' fill='%232ff3ff'%3EVI%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/style.css?v=20270101e" />
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body class="loading">
+  <div id="gameRoot">
+    <div id="canvasWrap"></div>
+    <div id="fx-vignette"></div>
+    <div id="fx-speed"></div>
+    <div id="fx-damage"></div>
+
+    <!-- ░░ HUD ░░ -->
+    <div id="hud" class="hidden" aria-live="off">
+      <div class="hud-tl">
+        <div class="loc-chip">
+          <span class="live-dot"></span>
+          <div><strong id="locationName">OCEAN DRIVE</strong><span id="locationTime">VICE CITY · 19:42</span></div>
+        </div>
+        <div class="vitals">
+          <div class="vital health"><span class="v-ico">♥</span><div class="v-bar"><i id="healthFill"></i></div></div>
+          <div class="vital armor"><span class="v-ico">✦</span><div class="v-bar"><i id="armorFill"></i></div></div>
+        </div>
+      </div>
+
+      <div class="hud-tr">
+        <div class="wanted" id="wanted" aria-label="Wanted level"></div>
+        <div class="minimap-shell">
+          <canvas id="minimap" width="360" height="360"></canvas>
+          <span class="mm-n" id="mmN">N</span>
+          <span class="mm-sheen"></span>
+        </div>
+        <div class="cash-row"><span class="cash-sign">$</span><span id="cashValue">1,250</span></div>
+        <div class="flamingo-row"><span class="fl-ico">🦩</span><span id="flamingoCount">0 / 10</span><em>NEON FLAMINGOS</em></div>
+      </div>
+
+      <div class="hud-left">
+        <div id="missionCard" class="mission-card">
+          <div class="mc-top"><span id="missionNum">01 / 03</span><span id="missionTag">STORY</span></div>
+          <h2 id="missionTitle">NEON RUN</h2>
+          <p id="missionObjective">Get in the Zephyr GT</p>
+          <div class="mc-meta"><span id="missionReward">$2,500</span><span id="missionExtra"></span></div>
+          <div class="mc-timer hidden" id="missionTimerWrap"><i id="missionTimerFill"></i></div>
+        </div>
+        <div id="heatWrap" class="heat-wrap hidden">
+          <span class="heat-label">VICE PD TAIL</span>
+          <div class="heat-bar"><i id="heatFill"></i></div>
+          <span id="heatText">LOSING THEM…</span>
+        </div>
+      </div>
+
+      <div class="hud-br">
+        <div id="speedo" class="speedo">
+          <div class="spd-ring"><i id="rpmRing"></i></div>
+          <div class="spd-main"><span id="speedValue">0</span><small>MPH</small></div>
+          <div class="spd-gear" id="gearValue">D</div>
+          <div class="spd-car"><strong>ZEPHYR GT</strong><span id="driveMode">CRUISE</span></div>
+          <div class="nitro"><span>NITRO</span><div class="nbar"><i id="nitroFill"></i></div></div>
+        </div>
+      </div>
+
+      <div id="radioChip" class="radio-chip">
+        <span class="eq"><i></i><i></i><i></i><i></i></span>
+        <div><small id="radioStation">FLAMINGO FM · 98.6</small><strong id="radioTrack">Midnight Drive — Neon Arcadia</strong></div>
+      </div>
+
+      <button id="btnPauseHud" class="hud-pause" aria-label="Pause"><i></i><i></i></button>
+      <div id="reticle" class="reticle"><i></i></div>
+      <div id="prompt" class="prompt hidden"><kbd id="promptKbd">F</kbd><span id="promptText">Enter Zephyr GT</span></div>
+      <div id="toasts" class="toasts"></div>
+      <div id="radioToast" class="radio-toast"></div>
+    </div>
+
+    <!-- ░░ Mobile / touch controls ░░ -->
+    <div id="touch" class="touch hidden">
+      <div id="joystick" class="joystick" aria-label="Movement stick">
+        <div class="joy-ring"></div>
+        <div id="joyKnob" class="joy-knob"></div>
+      </div>
+      <div class="touch-cluster">
+        <button id="tbtnAction" class="tbtn action"><small id="tbtnActionSub">ACTION</small><b id="tbtnActionLabel">ENTER</b></button>
+        <button id="tbtnNitro" class="tbtn nitro drive-only"><small>BOOST</small><b>N₂O</b></button>
+        <button id="tbtnBrake" class="tbtn brake drive-only"><small>BRAKE</small><b>▾</b></button>
+        <button id="tbtnFire" class="tbtn alt"><small id="tbtnAltSub">DRIFT</small><b id="tbtnAltLabel">↯</b></button>
+        <button id="tbtnGas" class="tbtn gas"><small id="tbtnGasLabel">GAS</small><b id="tbtnGasSub">▴</b></button>
+      </div>
+    </div>
+
+    <!-- ░░ Mission banner ░░ -->
+    <div id="banner" class="banner" aria-live="polite">
+      <div class="banner-glow"></div>
+      <div class="banner-kicker" id="bannerKicker">MISSION PASSED</div>
+      <div class="banner-title" id="bannerTitle">NEON RUN</div>
+      <div class="banner-sub" id="bannerSub">+$2,500</div>
+    </div>
+
+    <!-- ░░ Loading screen ░░ -->
+    <section id="loading" class="loading-screen">
+      <div class="load-bg"></div>
+      <div class="load-inner">
+        <div class="load-kicker">LEONIDA PRESENTS</div>
+        <div class="load-logo">grand theft auto <b>VI</b></div>
+        <div class="load-sub">VICE CITY <em>AFTER DARK</em></div>
+        <div class="load-bar"><i id="loadProgress"></i></div>
+        <div class="load-status" id="loadStatus">WAKING UP VICE CITY…</div>
+      </div>
+    </section>
+
+    <!-- ░░ Start screen ░░ -->
+    <section id="startScreen" class="start-screen">
+      <div class="start-art"></div>
+      <div class="start-shade"></div>
+      <div class="start-grain"></div>
+
+      <header class="start-top">
+        <div class="brand-chip"><span class="dot"></span> LEONIDA <i>/</i> VICE CITY</div>
+        <span class="fan-pill">FAN-MADE 3D CONCEPT</span>
+      </header>
+
+      <div class="hero-copy">
+        <div class="hero-eyebrow"><span>THE CITY IS YOURS TONIGHT</span></div>
+        <div class="hero-logo">
+          <div class="logo-script">grand theft auto</div>
+          <div class="logo-vi">VI<span class="logo-3d">3D</span></div>
+          <div class="logo-sub">Vice City <em>After Dark</em></div>
+        </div>
+        <p class="hero-blurb">Chase the sunset down Ocean Drive. Take the Zephyr GT, outrun the Vice PD and own every neon mile of Leonida.</p>
+        <div class="hero-actions">
+          <button id="btnStart" class="btn-primary" type="button" aria-label="Start Game"><span>ENTER THE CITY</span><i>→</i></button>
+          <button id="btnHelp" class="btn-ghost" type="button">CONTROLS</button>
+        </div>
+        <div class="hero-hint">PRESS <kbd>ENTER</kbd> TO START <span>·</span> BEST WITH SOUND ON</div>
+      </div>
+
+      <aside class="hero-card">
+        <div class="hc-kicker">TONIGHT IN VICE CITY</div>
+        <div class="hc-row"><span class="hc-num">01</span><div><strong>NEON RUN</strong><small>Take the Zephyr GT to the Flamingo valet</small></div><b>$2,500</b></div>
+        <div class="hc-row"><span class="hc-num">02</span><div><strong>HEATWAVE</strong><small>Beat the clock across Leonida</small></div><b>$5,000</b></div>
+        <div class="hc-row"><span class="hc-num">03</span><div><strong>FULL HEAT</strong><small>Lose the Vice PD, reach the hideout</small></div><b>$10,000</b></div>
+        <div class="hc-foot"><span class="hc-live"></span> LIVE OPEN WORLD <i>·</i> DAY &amp; NIGHT <i>·</i> 10 COLLECTIBLES</div>
+      </aside>
+
+      <div class="start-foot">
+        <div class="foot-keys">
+          <span><kbd>W A S D</kbd> DRIVE</span>
+          <span><kbd>SHIFT</kbd> NITRO</span>
+          <span><kbd>SPACE</kbd> DRIFT</span>
+          <span><kbd>F</kbd> ENTER / EXIT</span>
+          <span><kbd>M</kbd> MAP</span>
+        </div>
+        <div class="foot-note">Unlicensed fan-made concept. Not affiliated with Rockstar Games or Take-Two Interactive.</div>
+      </div>
+    </section>
+
+    <!-- ░░ Pause overlay ░░ -->
+    <section id="pauseScreen" class="screen-overlay hidden">
+      <div class="glass-panel pause-panel">
+        <div class="panel-kicker">GAME PAUSED</div>
+        <h2 class="panel-title">VICE CITY <em>AFTER DARK</em></h2>
+        <p class="panel-sub" id="pauseSub">The sunset will wait.</p>
+        <div class="pause-buttons">
+          <button id="btnResume" class="btn-primary" type="button"><span>RESUME</span><i>→</i></button>
+          <button id="btnPauseMap" class="btn-ghost" type="button">OPEN MAP</button>
+          <button id="btnPauseHelp" class="btn-ghost" type="button">CONTROLS</button>
+          <button id="btnRestart" class="btn-ghost danger" type="button">RESTART RUN</button>
+        </div>
+        <div class="pause-toggles">
+          <button id="btnSound" class="toggle-chip" type="button"><span class="tick"></span> SOUND: ON</button>
+          <button id="btnPauseMute" class="toggle-chip" type="button"><span class="tick"></span> MUSIC: ON</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ░░ Full map overlay ░░ -->
+    <section id="mapScreen" class="screen-overlay hidden">
+      <div class="glass-panel map-panel">
+        <header class="map-head">
+          <div><div class="panel-kicker">LEONIDA STATE MAP</div><h2 class="panel-title">VICE CITY <em>STREETS</em></h2></div>
+          <button id="btnMapClose" class="btn-ghost" type="button">CLOSE <kbd>M</kbd></button>
+        </header>
+        <div class="map-body"><canvas id="bigMap" width="1100" height="780"></canvas></div>
+        <footer class="map-legend">
+          <span><i class="lg you"></i> YOU</span>
+          <span><i class="lg goal"></i> OBJECTIVE</span>
+          <span><i class="lg cop"></i> VICE PD</span>
+          <span><i class="lg fl"></i> NEON FLAMINGO</span>
+          <span><i class="lg poi"></i> LANDMARK</span>
+          <span class="map-tip">OCEAN DRIVE · COLLINS AVE · VICE CITY PIER</span>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ░░ Controls / help overlay ░░ -->
+    <section id="helpScreen" class="screen-overlay hidden">
+      <div class="glass-panel help-panel">
+        <header class="map-head">
+          <div><div class="panel-kicker">FIELD GUIDE</div><h2 class="panel-title">HOW TO <em>SURVIVE</em></h2></div>
+          <button id="btnHelpClose" class="btn-ghost" type="button">CLOSE</button>
+        </header>
+        <div class="help-grid">
+          <div class="help-col">
+            <h3>ON FOOT</h3>
+            <div class="keyrow"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><p>Move around the city</p></div>
+            <div class="keyrow"><span><kbd>SHIFT</kbd></span><p>Sprint</p></div>
+            <div class="keyrow"><span><kbd>SPACE</kbd> / <kbd>CLICK</kbd></span><p>Fire (raises your wanted level)</p></div>
+            <div class="keyrow"><span><kbd>DRAG</kbd> / <kbd>WHEEL</kbd></span><p>Rotate camera / zoom</p></div>
+            <div class="keyrow"><span><kbd>F</kbd></span><p>Enter the Zephyr GT when close</p></div>
+          </div>
+          <div class="help-col">
+            <h3>BEHIND THE WHEEL</h3>
+            <div class="keyrow"><span><kbd>W</kbd> / <kbd>S</kbd></span><p>Throttle / brake &amp; reverse</p></div>
+            <div class="keyrow"><span><kbd>A</kbd> / <kbd>D</kbd></span><p>Steer</p></div>
+            <div class="keyrow"><span><kbd>SPACE</kbd></span><p>Handbrake drift</p></div>
+            <div class="keyrow"><span><kbd>SHIFT</kbd></span><p>Nitro boost</p></div>
+            <div class="keyrow"><span><kbd>H</kbd> / <kbd>R</kbd></span><p>Horn / reset car to the road</p></div>
+            <div class="keyrow"><span><kbd>F</kbd></span><p>Exit the car</p></div>
+          </div>
+          <div class="help-col">
+            <h3>CITY KEYS</h3>
+            <div class="keyrow"><span><kbd>M</kbd></span><p>Open the Leonida map</p></div>
+            <div class="keyrow"><span><kbd>ESC</kbd> / <kbd>P</kbd></span><p>Pause</p></div>
+            <div class="keyrow"><span><kbd>Q</kbd></span><p>Change radio station</p></div>
+            <div class="keyrow"><span><kbd>V</kbd></span><p>Toggle camera distance</p></div>
+            <div class="keyrow"><span><kbd>TOUCH</kbd></span><p>Stick steers, pedals drive, drag the view. All controls work on phones &amp; tablets.</p></div>
+          </div>
+        </div>
+        <div class="help-tip"><b>PRO TIP</b> Drift into corners with SPACE, then fire NITRO on the exit. Collect all 10 neon flamingos for a $5,000 bonus.</div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="js/main.js?v=20270101d"></script>
+</body>
+</html>
